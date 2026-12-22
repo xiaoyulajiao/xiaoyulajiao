@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>星座分析测算 · 星梦智能助手</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="page-form">
+  <main class="form-shell">
+    <!-- 表单面板 -->
+    <div class="panel-wrap">
+      <div class="cut-panel">
+        <div class="panel-body panel-body--horoscope">
+          <span class="hud-top" aria-hidden="true"></span>
+          <span class="hud-bottom" aria-hidden="true"></span>
+          <span class="corner corner--tl" aria-hidden="true"></span>
+          <span class="corner corner--tr" aria-hidden="true"></span>
+          <span class="corner corner--br" aria-hidden="true"></span>
+          <span class="corner corner--bl" aria-hidden="true"></span>
+
+          <a class="close-btn" href="index.html" aria-label="关闭并返回主页" title="返回主页">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+          </a>
+
+          <header class="panel-header">
+            <span class="title-deco title-deco--left" aria-hidden="true">
+              <span class="deco-line"></span>
+              <span class="deco-diamond deco-diamond--sm"></span>
+              <span class="deco-diamond"></span>
+            </span>
+            <h1 class="panel-title">星座分析测算</h1>
+            <span class="title-deco title-deco--right" aria-hidden="true">
+              <span class="deco-diamond"></span>
+              <span class="deco-diamond deco-diamond--sm"></span>
+              <span class="deco-line"></span>
+            </span>
+          </header>
+
+          <form class="tech-form" id="horoscope-form" novalidate>
+            <!-- 出生年月日 + 出生时间 -->
+            <div class="form-row">
+              <label class="form-label" for="birthDate">出生年月日</label>
+              <div class="form-control form-control--split">
+                <div class="field-group" data-field="birthDate">
+                  <input class="field field-date" type="date" id="birthDate" name="birthDate"
+                         title="出生年月日（YYYY-MM-DD）" aria-label="出生年月日" required>
+                  <p class="field-error" role="alert"></p>
+                </div>
+                <div class="field-group" data-field="birthTime">
+                  <input class="field field-time" type="time" id="birthTime" name="birthTime"
+                         title="出生时间（HH:MM）" aria-label="出生时间" required>
+                  <p class="field-error" role="alert"></p>
+                </div>
+              </div>
+            </div>
+
+            <!-- 出生地点 -->
+            <div class="form-row">
+              <label class="form-label" for="birthPlace">出生地点</label>
+              <div class="form-control">
+                <div class="field-group" data-field="birthPlace">
+                  <input class="field" type="text" id="birthPlace" name="birthPlace"
+                         placeholder="（城市）例如：杭州" maxlength="30" autocomplete="off" required>
+                  <p class="field-error" role="alert"></p>
+                </div>
+              </div>
+            </div>
+
+            <!-- 性别 -->
+            <div class="form-row">
+              <label class="form-label" for="gender">性别</label>
+              <div class="form-control">
+                <div class="field-group field-group--short" data-field="gender">
+                  <select class="field field-select" id="gender" name="gender" required>
+                    <option value="" selected>请选择</option>
+                    <option value="男">男</option>
+                    <option value="女">女</option>
+                  </select>
+                  <p class="field-error" role="alert"></p>
+                </div>
+              </div>
+            </div>
+
+            <!-- 情感状态 -->
+            <div class="form-row">
+              <label class="form-label" for="marital">情感状态</label>
+              <div class="form-control">
+                <div class="field-group" data-field="marital">
+                  <select class="field field-select" id="marital" name="marital" required>
+                    <option value="" selected>请选择情感状态</option>
+                    <option value="单身">单身</option>
+                    <option value="恋爱">恋爱</option>
+                    <option value="已婚">已婚</option>
+                  </select>
+                  <p class="field-error" role="alert"></p>
+                </div>
+              </div>
+            </div>
+
+            <!-- 职业身份 -->
+            <div class="form-row">
+              <label class="form-label" for="occupation">职业身份</label>
+              <div class="form-control">
+                <div class="field-group" data-field="occupation">
+                  <select class="field field-select" id="occupation" name="occupation" required>
+                    <option value="" selected>请选择职业身份</option>
+                    <option value="学生">学生</option>
+                    <option value="职场">职场</option>
+                    <option value="自由职业">自由职业</option>
+                  </select>
+                  <p class="field-error" role="alert"></p>
+                </div>
+              </div>
+            </div>
+
+            <!-- 测算关注点 -->
+            <div class="form-row">
+              <label class="form-label" for="focus">测算关注点</label>
+              <div class="form-control">
+                <div class="field-group" data-field="focus">
+                  <select class="field field-select" id="focus" name="focus" required>
+                    <option value="" selected>请选择测算关注点</option>
+                    <option value="性格">性格</option>
+                    <option value="事业">事业</option>
+                    <option value="情感">情感</option>
+                  </select>
+                  <p class="field-error" role="alert"></p>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <span class="action-btn-wrap">
+                <button class="action-btn" type="submit" id="submit-btn">
+                  <span class="btn-face">
+                    <span class="btn-core">
+                      <svg class="chev" viewBox="0 0 8 14" aria-hidden="true"><path d="M7 1L1 7l6 6"/></svg>
+                      <span id="submit-text">立即解析</span>
+                      <svg class="chev chev--right" viewBox="0 0 8 14" aria-hidden="true"><path d="M7 1L1 7l6 6"/></svg>
+                    </span>
+                  </span>
+                </button>
+              </span>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- 结果展示区（预留） -->
+    <section class="result-wrap panel-wrap" id="result-wrap" hidden aria-live="polite">
+      <div class="cut-panel">
+        <div class="panel-body panel-body--result result-panel">
+          <span class="hud-top" aria-hidden="true"></span>
+          <div class="result-head">
+            <span class="deco-diamond" aria-hidden="true"></span>
+            <h2>解析结果</h2>
+            <span class="head-line" aria-hidden="true"></span>
+          </div>
+          <div class="result-box" id="result-box"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/common.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/axios@1.7.9/dist/axios.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/result.js"></script>
+  <script src="js/form.js"></script>
+  <script src="js/horoscope.js"></script>
+</body>
+</html>

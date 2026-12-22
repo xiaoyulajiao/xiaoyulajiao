@@ -1,0 +1,1516 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>射击小球游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 16px;
+            background: radial-gradient(circle at 50% 15%, #1b2735 0%, #090a0f 70%);
+            font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+        }
+
+        .game {
+            width: 100%;
+            max-width: 2820px; /* 场景放大 3 倍后，画布最大宽度同步放大 */
+            /* 同时限制整体高度不超出视口（画布宽高比 2700 : 1680 ≈ 1.6071），避免出现滚动条 */
+            max-width: min(2820px, calc((100vh - 150px) * 1.6071));
+        }
+
+        /* 顶部信息栏 */
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            color: #fff;
+        }
+
+        .hud .brand {
+            font-size: 18px;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        .hud .brand span {
+            color: #36cfc9;
+        }
+
+        .stats {
+            display: flex;
+            align-items: center;
+            gap: 22px;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat .num {
+            font-size: 22px;
+            font-weight: bold;
+            color: #36cfc9;
+            line-height: 1.2;
+        }
+
+        .stat .label {
+            font-size: 11px;
+            color: #8a94a6;
+        }
+
+        /* 增益状态栏：最多同时显示 2 个 buff，其余在后台计时 */
+        .buff-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* 增益状态提示 */
+        .power-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border: 1px solid rgba(255, 214, 102, 0.6);
+            border-radius: 20px;
+            background-color: rgba(255, 214, 102, 0.12);
+            color: #ffd666;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        .power-badge.laser {
+            border-color: rgba(255, 77, 109, 0.6);
+            background-color: rgba(255, 77, 109, 0.12);
+            color: #ff7875;
+        }
+
+        .power-badge.huge {
+            border-color: rgba(255, 214, 102, 0.8);
+            background: linear-gradient(135deg, rgba(255, 214, 102, 0.18), rgba(255, 77, 109, 0.18));
+            color: #ffd666;
+            font-weight: bold;
+        }
+
+        .power-badge.speed {
+            border-color: rgba(105, 219, 124, 0.6);
+            background-color: rgba(105, 219, 124, 0.12);
+            color: #69db7c;
+        }
+
+        .power-badge.split {
+            border-color: rgba(179, 127, 235, 0.6);
+            background-color: rgba(179, 127, 235, 0.12);
+            color: #b37feb;
+        }
+
+        .power-badge.splitlaser {
+            border-color: rgba(179, 127, 235, 0.8);
+            background: linear-gradient(135deg, rgba(179, 127, 235, 0.2), rgba(255, 77, 109, 0.2));
+            color: #d3adf7;
+            font-weight: bold;
+        }
+
+        .power-badge.bounce {
+            border-color: rgba(255, 169, 77, 0.6);
+            background-color: rgba(255, 169, 77, 0.12);
+            color: #ffa94d;
+        }
+
+        .power-badge.reflectlaser {
+            border-color: rgba(255, 169, 77, 0.8);
+            background: linear-gradient(135deg, rgba(255, 169, 77, 0.2), rgba(255, 77, 109, 0.2));
+            color: #ffc078;
+            font-weight: bold;
+        }
+
+        /* 分裂反射激光：分裂紫 + 反弹橙 */
+        .power-badge.splitreflect {
+            border-color: rgba(211, 173, 247, 0.8);
+            background: linear-gradient(135deg, rgba(179, 127, 235, 0.22), rgba(255, 169, 77, 0.22));
+            color: #d3adf7;
+            font-weight: bold;
+        }
+
+        /* 巨型反射激光：巨大金 + 反弹橙 */
+        .power-badge.hugereflect {
+            border-color: rgba(255, 192, 120, 0.8);
+            background: linear-gradient(135deg, rgba(255, 214, 102, 0.22), rgba(255, 169, 77, 0.22));
+            color: #ffd8a8;
+            font-weight: bold;
+        }
+
+        /* 巨大分裂激光：巨大金 + 分裂紫 */
+        .power-badge.hugesplit {
+            border-color: rgba(224, 176, 255, 0.8);
+            background: linear-gradient(135deg, rgba(255, 214, 102, 0.22), rgba(179, 127, 235, 0.22));
+            color: #e5c3ff;
+            font-weight: bold;
+        }
+
+        /* 超级激光：金 / 紫 / 橙三色叠加 */
+        .power-badge.superlaser {
+            border-color: rgba(255, 255, 255, 0.85);
+            background: linear-gradient(135deg, rgba(255, 214, 102, 0.3), rgba(179, 127, 235, 0.28), rgba(255, 77, 109, 0.3));
+            color: #fff;
+            font-weight: bold;
+            box-shadow: 0 0 14px rgba(255, 214, 102, 0.35);
+        }
+
+        /* 巨大激光合成提示：页面中间的球形弹窗（元素大小不变，保持原始尺寸） */
+        .combine-notice {
+            position: absolute;
+            top: 14px;
+            left: 50%;
+            z-index: 5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 118px;
+            height: 118px;
+            padding: 10px;
+            border: 2px solid rgba(255, 255, 255, 0.85);
+            border-radius: 50%;
+            background: radial-gradient(circle at 50% 32%, #ff9a76, #ff4d6d 65%, #a8071a);
+            box-shadow: 0 0 24px rgba(255, 77, 109, 0.85), inset 0 0 18px rgba(255, 255, 255, 0.45);
+            color: #fff;
+            font-size: 15px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            text-align: center;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateX(-50%) scale(0.3);
+        }
+
+        .combine-notice.show {
+            animation: combine-pop 1.8s ease-out forwards;
+        }
+
+        @keyframes combine-pop {
+            0% {
+                opacity: 0;
+                transform: translateX(-50%) scale(0.3);
+            }
+            20% {
+                opacity: 1;
+                transform: translateX(-50%) scale(1.1);
+            }
+            35% {
+                transform: translateX(-50%) scale(0.95);
+            }
+            50% {
+                transform: translateX(-50%) scale(1);
+            }
+            80% {
+                opacity: 1;
+            }
+            100% {
+                opacity: 0;
+                transform: translateX(-50%) scale(1.15);
+            }
+        }
+
+        #restart {
+            padding: 8px 16px;
+            border: 1px solid rgba(54, 207, 201, 0.5);
+            border-radius: 6px;
+            background: transparent;
+            color: #36cfc9;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        #restart:hover {
+            background-color: rgba(54, 207, 201, 0.12);
+        }
+
+        /* 画布容器 */
+        .canvas-wrap {
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 0 0 1px rgba(54, 207, 201, 0.25), 0 20px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            cursor: none;
+            touch-action: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="game">
+        <div class="hud">
+            <div class="brand">射击<span>小球</span></div>
+            <div class="stats">
+                <div class="stat">
+                    <div class="num" id="score">0</div>
+                    <div class="label">得分</div>
+                </div>
+                <div class="stat">
+                    <div class="num" id="accuracy">--</div>
+                    <div class="label">命中率</div>
+                </div>
+                <div class="buff-bar" id="buffBar"></div>
+                <button id="restart">重新开始</button>
+            </div>
+        </div>
+
+        <div class="canvas-wrap">
+            <canvas id="gameCanvas" width="2700" height="1680"></canvas>
+            <div class="combine-notice" id="combineNotice">巨大激光！！</div>
+        </div>
+    </div>
+
+    <script>
+        // ===== 场景缩放 =====
+        // 原始场景为 900 x 560，这里只把场地放大 3 倍：画布变为 2700 x 1680。
+        // SCALE 只影响画布尺寸；元素尺寸由 ELEMENT_SCALE 控制，固定为 1，
+        // 因此小球半径、子弹大小与速度、炮台、激光宽度、特效、字号都保持原来的大小，
+        // 场地变大后小球相对更小、更分散，子弹飞到对面所需时间也更长。
+        const SCALE = 3;
+        const ELEMENT_SCALE = 1;
+        const BASE_W = 900;
+        const BASE_H = 560;
+
+        const canvas = document.getElementById('gameCanvas');
+        canvas.width = BASE_W * SCALE;
+        canvas.height = BASE_H * SCALE;
+
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width;
+        const H = canvas.height;
+
+        // 元素尺寸换算：固定为原始大小（不随场景放大）
+        function s(value) {
+            return value * ELEMENT_SCALE;
+        }
+
+        const scoreEl = document.getElementById('score');
+        const accuracyEl = document.getElementById('accuracy');
+        const buffBar = document.getElementById('buffBar');
+        const combineNotice = document.getElementById('combineNotice');
+
+        // 游戏参数
+        const BALL_COLORS = ['#36cfc9', '#ff7a45', '#ffc53d', '#9254de', '#4dabf7', '#69db7c', '#ff85c0'];
+
+        // 三种大小的小球：越大越容易命中，得分越低
+        const BALL_TYPES = [
+            { minR: s(24), maxR: s(28), points: 1 },  // 最大：1 分
+            { minR: s(19), maxR: s(22), points: 2 },  // 中等：2 分
+            { minR: s(13), maxR: s(16), points: 3 }   // 最小：3 分
+        ];
+
+        const BALL_COUNT = 24;  // 普通小球数量：由 12 个翻倍到 24 个，出现频率/密度提升 2 倍
+        const BULLET_SPEED = s(950);
+        const FIRE_INTERVAL = 140; // 两次射击的最小间隔（毫秒）
+
+        // 特殊球共用冷却与增益持续时间
+        const SPECIAL_INTERVAL = 5000;    // 特殊球共用冷却：每 5 秒随机出现一个
+        const POWERUP_DURATION = 10000;   // 所有增益（含合成增益）统一持续 10 秒
+        const POWERUP_SCALE = 3;          // 放大球效果：子弹放大为原来的 3 倍
+        const MAX_BOUNCES = 2;            // 反弹子弹最多反弹 2 次
+
+        // 炮台固定在底部中间
+        const cannon = {
+            x: W / 2,
+            y: H - s(34),
+            angle: -Math.PI / 2,
+            length: s(46)
+        };
+
+        let balls = [];
+        let bullets = [];
+        let particles = [];
+        let floatingTexts = [];
+        let score = 0;
+        let shots = 0;
+        let hits = 0;
+        let lastShotTime = 0;
+        let isFiring = false;     // 是否正在按住发射（长按连发）
+        // ===== 增益（buff）系统 =====
+        // 所有 buff 统一用「结束时间戳 + 获得顺序队列」管理：
+        // - activeBuffs：buff id -> 到期时间戳，到期前一直生效
+        // - buffOrder：按获得先后排序，buff 栏只显示前 2 个，其余照常计时、等前面消失后补位
+        const BUFF_DEFS = {
+            enlarge:      { label: '子弹放大',        className: '' },
+            laser:        { label: '激光',            className: 'laser' },
+            speed:        { label: '攻速 X2',         className: 'speed' },
+            split:        { label: '分裂 X3',         className: 'split' },
+            bounce:       { label: '反弹 X2',         className: 'bounce' },
+            huge:         { label: '巨大激光！！',     className: 'huge' },
+            splitLaser:   { label: '分裂激光！！',     className: 'splitlaser' },
+            reflectLaser: { label: '反射激光！！',     className: 'reflectlaser' },
+            splitReflect: { label: '分裂反射激光！！', className: 'splitreflect' },
+            hugeReflect:  { label: '巨型反射激光！！', className: 'hugereflect' },
+            hugeSplit:    { label: '巨大分裂激光！！', className: 'hugesplit' },
+            super:        { label: '超级激光！！',     className: 'superlaser' }
+        };
+        const MAX_VISIBLE_BUFFS = 2;  // buff 栏最多同时显示的个数
+
+        let activeBuffs = {};      // buff id -> 结束时间戳
+        let buffOrder = [];        // buff 获得顺序
+        let renderedBuffKey = '';  // 已渲染到 buff 栏的组合，避免每帧重建 DOM
+        let badgeNodes = [];       // 当前显示中的徽标节点
+        let nextSpecialAt = 0;    // 下一次生成特殊球的时间（所有特殊球共用冷却）
+        let lasers = [];          // 激光光束特效
+        let audioCtx = null;      // 命中音效使用的音频上下文
+
+        const mouse = { x: W / 2, y: H / 2 };
+
+        function rand(min, max) {
+            return Math.random() * (max - min) + min;
+        }
+
+        // 普通小球的刷新区域：场景上方 2/3（y < H * 2/3）
+        const NORMAL_SPAWN_BOTTOM = H * 2 / 3;
+
+        // 在随机位置找一个不与炮台、其他小球重叠的坐标
+        // areaBottom 可选：限制刷新区域的下边界，不传则默认全场（距底部 150）
+        function randomPosition(r, areaBottom) {
+            const maxY = areaBottom || (H - s(150));
+            let x = rand(s(80), W - s(80));
+            let y = rand(s(80), maxY);
+
+            for (let attempt = 0; attempt < 60; attempt++) {
+                x = rand(s(80), W - s(80));
+                y = rand(s(80), maxY);
+
+                // 离炮台太近的位置跳过
+                if (Math.hypot(x - cannon.x, y - cannon.y) < s(220)) {
+                    continue;
+                }
+
+                // 与其他小球重叠的位置跳过
+                const overlap = balls.some(function (other) {
+                    return Math.hypot(x - other.x, y - other.y) < r + other.r + s(20);
+                });
+                if (!overlap) {
+                    break;
+                }
+            }
+
+            return { x: x, y: y };
+        }
+
+        // 生成普通小球：大小随机，分值随大小变化
+        function createBall() {
+            const type = BALL_TYPES[Math.floor(Math.random() * BALL_TYPES.length)];
+            const r = rand(type.minR, type.maxR);
+            const color = BALL_COLORS[Math.floor(Math.random() * BALL_COLORS.length)];
+            const speed = rand(s(50), s(110));
+            const dir = rand(0, Math.PI * 2);
+            // 普通小球只在上方 2/3 区域刷新（特殊球仍为全场刷新）
+            const pos = randomPosition(r, NORMAL_SPAWN_BOTTOM);
+
+            return {
+                x: pos.x,
+                y: pos.y,
+                r: r,
+                color: color,
+                points: type.points,
+                vx: Math.cos(dir) * speed,
+                vy: Math.sin(dir) * speed
+            };
+        }
+
+        // 生成特殊球：'enlarge'（放大球）、'laser'（激光球）、'speed'（攻速球）
+        function createSpecialBall(kind) {
+            const config = {
+                enlarge: { r: rand(s(19), s(22)), color: '#ffd666', points: 2 },
+                laser: { r: rand(s(13), s(16)), color: '#ff7875', points: 3 },
+                speed: { r: rand(s(13), s(16)), color: '#69db7c', points: 3 },
+                split: { r: rand(s(13), s(16)), color: '#b37feb', points: 3 },
+                bounce: { r: rand(s(13), s(16)), color: '#ffa94d', points: 3 }
+            }[kind] || { r: rand(s(19), s(22)), color: '#ffd666', points: 2 };
+
+            const dir = rand(0, Math.PI * 2);
+            const speed = rand(s(40), s(80));
+            const pos = randomPosition(config.r);
+
+            return {
+                x: pos.x,
+                y: pos.y,
+                r: config.r,
+                color: config.color,
+                points: config.points,
+                isSpecial: true,
+                specialKind: kind,
+                vx: Math.cos(dir) * speed,
+                vy: Math.sin(dir) * speed
+            };
+        }
+
+        function resetGame() {
+            score = 0;
+            shots = 0;
+            hits = 0;
+            isFiring = false;
+            bullets = [];
+            particles = [];
+            floatingTexts = [];
+            lasers = [];
+            balls = [];
+            activeBuffs = {};
+            buffOrder = [];
+            renderedBuffKey = '';
+            badgeNodes = [];
+            buffBar.innerHTML = '';
+            nextSpecialAt = performance.now() + SPECIAL_INTERVAL;
+            for (let i = 0; i < BALL_COUNT; i++) {
+                balls.push(createBall());
+            }
+            updateHud();
+        }
+
+        function updateHud() {
+            scoreEl.textContent = score;
+            accuracyEl.textContent = shots === 0
+                ? '--'
+                : Math.round(hits / shots * 100) + '%';
+        }
+
+        // 更新瞄准位置（把页面坐标换算成画布坐标）
+        function updateMouse(event) {
+            const rect = canvas.getBoundingClientRect();
+            mouse.x = (event.clientX - rect.left) * (W / rect.width);
+            mouse.y = (event.clientY - rect.top) * (H / rect.height);
+        }
+
+        // ===== buff 通用操作 =====
+        function hasBuff(id, now) {
+            return (activeBuffs[id] || 0) > now;
+        }
+
+        // 获得 buff：重新计时 10 秒；重复获得保持原有排队位置
+        function grantBuff(id, now) {
+            activeBuffs[id] = now + POWERUP_DURATION;
+            if (buffOrder.indexOf(id) === -1) {
+                buffOrder.push(id);
+            }
+        }
+
+        // 移除 buff（被合成消耗或重开时）
+        function removeBuff(id) {
+            delete activeBuffs[id];
+            buffOrder = buffOrder.filter(function (key) { return key !== id; });
+        }
+
+        // buff 栏渲染：只显示队列前 2 个，后面的 buff 继续在后台计时
+        function updateBuffBar(now) {
+            buffOrder = buffOrder.filter(function (id) { return hasBuff(id, now); });
+            const visible = buffOrder.slice(0, MAX_VISIBLE_BUFFS);
+            const key = visible.join('|');
+
+            // 显示组合变化时才重建节点，否则只更新倒计时文字
+            if (key !== renderedBuffKey) {
+                renderedBuffKey = key;
+                buffBar.innerHTML = '';
+                badgeNodes = visible.map(function (id) {
+                    const el = document.createElement('div');
+                    el.className = 'power-badge ' + BUFF_DEFS[id].className;
+                    buffBar.appendChild(el);
+                    return { id: id, el: el };
+                });
+            }
+
+            badgeNodes.forEach(function (item) {
+                item.el.textContent = BUFF_DEFS[item.id].label + ' ' +
+                    ((activeBuffs[item.id] - now) / 1000).toFixed(1) + 's';
+            });
+        }
+
+        // 施加“子弹放大”增益，并检测是否可以合成巨大激光
+        function applyEnlarge(now) {
+            grantBuff('enlarge', now);
+            checkBuffCombine(now);
+        }
+
+        // 施加“激光子弹”增益，并检测是否可以合成巨大激光
+        function applyLaser(now) {
+            grantBuff('laser', now);
+            checkBuffCombine(now);
+        }
+
+        // 增益合成：材料 buff 被消耗，新 buff 重新计时 10 秒
+        function checkBuffCombine(now) {
+            // ---- 基础合成 ----
+            // 分裂射击 + 激光子弹 → 分裂激光（3 道激光）
+            if (hasBuff('split', now) && hasBuff('laser', now)) {
+                removeBuff('split');
+                removeBuff('laser');
+                grantBuff('splitLaser', now);
+                showCombineNotice('分裂激光！！');
+            }
+            // 反弹子弹 + 激光子弹 → 反射激光（激光可折射 2 次）
+            if (hasBuff('bounce', now) && hasBuff('laser', now)) {
+                removeBuff('bounce');
+                removeBuff('laser');
+                grantBuff('reflectLaser', now);
+                showCombineNotice('反射激光！！');
+            }
+            // 子弹放大 + 激光子弹 → 巨大激光
+            if (hasBuff('enlarge', now) && hasBuff('laser', now)) {
+                removeBuff('enlarge');
+                removeBuff('laser');
+                grantBuff('huge', now);
+                showCombineNotice('巨大激光！！');
+            }
+
+            // ---- 高阶合成：巨大 / 分裂 / 反射 三种能力之间继续组合 ----
+            // 按“能力集合”而不是具体 buff 判定：例如 hugeSplit 已包含巨大+分裂，
+            // 此时再获得反射激光，三种能力齐备，同样能合成超级激光。
+            const CAPS = {
+                huge: ['huge'],
+                splitLaser: ['split'],
+                reflectLaser: ['reflect'],
+                hugeSplit: ['huge', 'split'],
+                hugeReflect: ['huge', 'reflect'],
+                splitReflect: ['split', 'reflect']
+            };
+            const TARGET = {
+                'huge,split': 'hugeSplit',          // 巨大分裂激光
+                'huge,reflect': 'hugeReflect',      // 巨型反射激光
+                'reflect,split': 'splitReflect',    // 分裂反射激光
+                'huge,reflect,split': 'super'       // 超级激光
+            };
+
+            const owned = Object.keys(CAPS).filter(function (id) { return hasBuff(id, now); });
+            if (owned.length >= 2) {
+                const caps = [];
+                owned.forEach(function (id) {
+                    CAPS[id].forEach(function (cap) {
+                        if (caps.indexOf(cap) === -1) {
+                            caps.push(cap);
+                        }
+                    });
+                });
+                caps.sort();
+                const target = TARGET[caps.join(',')];
+                if (target) {
+                    owned.forEach(removeBuff);
+                    grantBuff(target, now);
+                    showCombineNotice(BUFF_DEFS[target].label);
+                }
+            }
+        }
+
+        // 页面顶部居中弹出球形提示
+        function showCombineNotice(text) {
+            combineNotice.textContent = text;
+            combineNotice.classList.remove('show');
+            void combineNotice.offsetWidth; // 强制重排，重新触发动画
+            combineNotice.classList.add('show');
+        }
+
+        // 施加“攻速提升”增益
+        function applySpeed(now) {
+            grantBuff('speed', now);
+        }
+
+        // 施加“分裂射击”增益，并检测是否可以合成
+        function applySplit(now) {
+            grantBuff('split', now);
+            checkBuffCombine(now);
+        }
+
+        // 施加“反弹子弹”增益，并检测是否可以合成
+        function applyBounce(now) {
+            grantBuff('bounce', now);
+            checkBuffCombine(now);
+        }
+
+        // 特殊球被击中：应用对应增益并弹出提示文字
+        function triggerSpecialBuff(ball, now) {
+            if (ball.specialKind === 'laser') {
+                applyLaser(now);
+                floatingTexts.push({
+                    x: ball.x,
+                    y: ball.y - s(24),
+                    life: 1.2,
+                    maxLife: 1.2,
+                    text: '激光子弹',
+                    color: '#ff7875'
+                });
+            } else if (ball.specialKind === 'speed') {
+                applySpeed(now);
+                floatingTexts.push({
+                    x: ball.x,
+                    y: ball.y - s(24),
+                    life: 1.2,
+                    maxLife: 1.2,
+                    text: '攻速提升 2 倍',
+                    color: '#69db7c'
+                });
+            } else if (ball.specialKind === 'split') {
+                applySplit(now);
+                floatingTexts.push({
+                    x: ball.x,
+                    y: ball.y - s(24),
+                    life: 1.2,
+                    maxLife: 1.2,
+                    text: '分裂射击',
+                    color: '#b37feb'
+                });
+            } else if (ball.specialKind === 'bounce') {
+                applyBounce(now);
+                floatingTexts.push({
+                    x: ball.x,
+                    y: ball.y - s(24),
+                    life: 1.2,
+                    maxLife: 1.2,
+                    text: '反弹子弹',
+                    color: '#ffa94d'
+                });
+            } else {
+                applyEnlarge(now);
+                floatingTexts.push({
+                    x: ball.x,
+                    y: ball.y - s(24),
+                    life: 1.2,
+                    maxLife: 1.2,
+                    text: '子弹放大 ' + POWERUP_SCALE + ' 倍',
+                    color: '#ffd666'
+                });
+            }
+        }
+
+        // 初始化音频上下文（浏览器要求在用户交互后才能播放）
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioCtor = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtor) {
+                    audioCtx = new AudioCtor();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        // 命中音效：普通球音调下行，特殊球音调上行
+        function playHitSound(isSpecial) {
+            if (!audioCtx) {
+                return;
+            }
+
+            const t = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc.type = 'triangle';
+            if (isSpecial) {
+                osc.frequency.setValueAtTime(520, t);
+                osc.frequency.exponentialRampToValueAtTime(1400, t + 0.12);
+            } else {
+                osc.frequency.setValueAtTime(880, t);
+                osc.frequency.exponentialRampToValueAtTime(440, t + 0.1);
+            }
+
+            gain.gain.setValueAtTime(0.18, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(t);
+            osc.stop(t + 0.15);
+        }
+
+        // 计算激光路径：从起点出发，碰到画布边缘时折射，最多折射 maxBounces 次
+        function buildLaserPath(startX, startY, dx, dy, maxLength, maxBounces) {
+            const segments = [];
+            let x = Math.min(Math.max(startX, 0), W);
+            let y = Math.min(Math.max(startY, 0), H);
+            let dirX = dx;
+            let dirY = dy;
+            let remain = maxLength;
+            let bouncesLeft = maxBounces;
+
+            while (remain > 0.01) {
+                let t = remain;
+                let axis = null;
+
+                if (dirX > 0) {
+                    const tx = (W - x) / dirX;
+                    if (tx < t) {
+                        t = tx;
+                        axis = 'x';
+                    }
+                } else if (dirX < 0) {
+                    const tx = (0 - x) / dirX;
+                    if (tx < t) {
+                        t = tx;
+                        axis = 'x';
+                    }
+                }
+
+                if (dirY > 0) {
+                    const ty = (H - y) / dirY;
+                    if (ty < t) {
+                        t = ty;
+                        axis = 'y';
+                    }
+                } else if (dirY < 0) {
+                    const ty = (0 - y) / dirY;
+                    if (ty < t) {
+                        t = ty;
+                        axis = 'y';
+                    }
+                }
+
+                if (t < 0) {
+                    t = 0;
+                }
+
+                const ex = x + dirX * t;
+                const ey = y + dirY * t;
+                segments.push({ x1: x, y1: y, x2: ex, y2: ey });
+                remain -= t;
+                x = ex;
+                y = ey;
+
+                // 没有碰到墙壁或折射次数用完时结束
+                if (axis === null || bouncesLeft <= 0) {
+                    break;
+                }
+                if (axis === 'x') {
+                    dirX = -dirX;
+                } else {
+                    dirY = -dirY;
+                }
+                bouncesLeft--;
+            }
+
+            return segments;
+        }
+
+        // 沿指定角度发射激光：贯穿路径上的所有小球；huge 为 true 时激光放大 3 倍
+        // maxBounces 为激光可折射的次数；返回命中数量以及是否命中特殊球，由调用方统一计分
+        function fireLaser(now, huge, angle, maxBounces) {
+            const dx = Math.cos(angle);
+            const dy = Math.sin(angle);
+            const startX = cannon.x + dx * cannon.length;
+            const startY = cannon.y + dy * cannon.length;
+            // 激光长度按画布对角线计算，保证场地放大后仍能贯穿整个场景
+            const length = Math.hypot(W, H);
+            const beamHalfWidth = huge ? s(18) : s(6);
+            const segments = buildLaserPath(startX, startY, dx, dy, length, maxBounces || 0);
+
+            lasers.push({
+                segments: segments,
+                huge: huge,
+                life: 0.3,
+                maxLife: 0.3
+            });
+
+            let hitCount = 0;
+            let hitSpecial = false;
+
+            // 命中判定：小球中心到任一激光线段的距离小于半径即算命中
+            for (let j = balls.length - 1; j >= 0; j--) {
+                const ball = balls[j];
+                let hit = false;
+
+                for (let k = 0; k < segments.length; k++) {
+                    const seg = segments[k];
+                    const sx = seg.x2 - seg.x1;
+                    const sy = seg.y2 - seg.y1;
+                    const segLen = Math.hypot(sx, sy);
+                    if (segLen < 0.01) {
+                        continue;
+                    }
+
+                    const ux = sx / segLen;
+                    const uy = sy / segLen;
+                    const vx = ball.x - seg.x1;
+                    const vy = ball.y - seg.y1;
+                    const projection = vx * ux + vy * uy;
+
+                    if (projection < 0 || projection > segLen) {
+                        continue;
+                    }
+
+                    const distance = Math.abs(vx * uy - vy * ux);
+                    if (distance <= ball.r + beamHalfWidth) {
+                        hit = true;
+                        break;
+                    }
+                }
+
+                if (!hit) {
+                    continue;
+                }
+
+                hitCount++;
+                score += ball.points;
+                burst(ball.x, ball.y, ball.color);
+                floatingTexts.push({
+                    x: ball.x,
+                    y: ball.y,
+                    life: 0.8,
+                    maxLife: 0.8,
+                    text: '+' + ball.points,
+                    color: ball.color
+                });
+
+                if (ball.isSpecial) {
+                    hitSpecial = true;
+                    triggerSpecialBuff(ball, now);
+                    balls.splice(j, 1);
+                } else {
+                    balls[j] = createBall();
+                }
+            }
+
+            return { hits: hitCount, special: hitSpecial };
+        }
+
+        // 当前激光形态：光束数量 / 是否加粗 / 折射次数，优先级从最强合成到基础激光
+        function getLaserMode(now) {
+            if (hasBuff('super', now))        return { count: 3, huge: true,  bounces: MAX_BOUNCES }; // 超级激光
+            if (hasBuff('hugeSplit', now))    return { count: 3, huge: true,  bounces: 0 };           // 巨大分裂激光
+            if (hasBuff('splitReflect', now)) return { count: 3, huge: false, bounces: MAX_BOUNCES }; // 分裂反射激光
+            if (hasBuff('hugeReflect', now))  return { count: 1, huge: true,  bounces: MAX_BOUNCES }; // 巨型反射激光
+            if (hasBuff('splitLaser', now))   return { count: 3, huge: false, bounces: 0 };           // 分裂激光
+            if (hasBuff('huge', now))         return { count: 1, huge: true,  bounces: 0 };           // 巨大激光
+            if (hasBuff('reflectLaser', now)) return { count: 1, huge: false, bounces: MAX_BOUNCES }; // 反射激光
+            if (hasBuff('laser', now))        return { count: 1, huge: false, bounces: 0 };           // 激光子弹
+            return null;
+        }
+
+        // 发射：激光模式下射出贯穿激光，否则发射普通子弹
+        function fire() {
+            const now = performance.now();
+            // 攻速提升期间射击间隔减半
+            const interval = hasBuff('speed', now) ? FIRE_INTERVAL / 2 : FIRE_INTERVAL;
+            if (now - lastShotTime < interval) {
+                return;
+            }
+            lastShotTime = now;
+            shots++;
+
+            const mode = getLaserMode(now);
+            if (mode) {
+                // 反弹子弹生效期间，任何激光形态都额外获得折射能力
+                const bounces = Math.max(mode.bounces, hasBuff('bounce', now) ? MAX_BOUNCES : 0);
+                const offsets = mode.count === 3 ? [-0.12, 0, 0.12] : [0];
+
+                let totalHits = 0;
+                let hitSpecial = false;
+                offsets.forEach(function (offset) {
+                    const result = fireLaser(now, mode.huge, cannon.angle + offset, bounces);
+                    totalHits += result.hits;
+                    hitSpecial = hitSpecial || result.special;
+                });
+                if (totalHits > 0) {
+                    hits++;
+                    playHitSound(hitSpecial);
+                }
+                updateHud();
+                return;
+            }
+
+            // 分裂射击：一次射出 3 发子弹
+            const enlarged = hasBuff('enlarge', now);
+            const angles = hasBuff('split', now)
+                ? [cannon.angle - 0.09, cannon.angle, cannon.angle + 0.09]
+                : [cannon.angle];
+
+            angles.forEach(function (angle) {
+                const dx = Math.cos(angle);
+                const dy = Math.sin(angle);
+                bullets.push({
+                    x: cannon.x + dx * cannon.length,
+                    y: cannon.y + dy * cannon.length,
+                    r: enlarged ? s(5) * POWERUP_SCALE : s(5),
+                    powered: enlarged,
+                    bounces: hasBuff('bounce', now) ? MAX_BOUNCES : 0,
+                    vx: dx * BULLET_SPEED,
+                    vy: dy * BULLET_SPEED
+                });
+            });
+            updateHud();
+        }
+
+        // 命中特效：粒子四散
+        function burst(x, y, color) {
+            for (let i = 0; i < 12; i++) {
+                const angle = rand(0, Math.PI * 2);
+                const speed = rand(s(40), s(220));
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    r: rand(s(1.5), s(3.5)),
+                    life: rand(0.4, 0.8),
+                    maxLife: 0.8,
+                    color: color
+                });
+            }
+        }
+
+        function update(dt) {
+            const now = performance.now();
+
+            // 所有特殊球共用冷却：每 5 秒随机出现一种，场上已存在的种类不再重复
+            if (now >= nextSpecialAt) {
+                nextSpecialAt = now + SPECIAL_INTERVAL;
+                const availableKinds = ['enlarge', 'laser', 'speed', 'split', 'bounce'].filter(function (kind) {
+                    return !balls.some(function (ball) {
+                        return ball.specialKind === kind;
+                    });
+                });
+                if (availableKinds.length > 0) {
+                    const kind = availableKinds[Math.floor(Math.random() * availableKinds.length)];
+                    balls.push(createSpecialBall(kind));
+                }
+            }
+
+            // 增益状态提示：队列前 2 个显示，其余后台计时
+            updateBuffBar(now);
+
+            // 炮台始终朝向鼠标
+            cannon.angle = Math.atan2(mouse.y - cannon.y, mouse.x - cannon.x);
+
+            // 长按连发：每帧尝试发射一次，实际射速由 fire() 内的间隔判断决定。
+            // 攻速提升生效时 fire() 会把间隔减半，因此连发速度也随之翻倍。
+            if (isFiring) {
+                fire();
+            }
+
+            // 小球移动与边界反弹
+            balls.forEach(function (ball) {
+                ball.x += ball.vx * dt;
+                ball.y += ball.vy * dt;
+
+                if (ball.x < ball.r) {
+                    ball.x = ball.r;
+                    ball.vx = Math.abs(ball.vx);
+                } else if (ball.x > W - ball.r) {
+                    ball.x = W - ball.r;
+                    ball.vx = -Math.abs(ball.vx);
+                }
+
+                if (ball.y < ball.r) {
+                    ball.y = ball.r;
+                    ball.vy = Math.abs(ball.vy);
+                } else if (ball.y > H - ball.r) {
+                    ball.y = H - ball.r;
+                    ball.vy = -Math.abs(ball.vy);
+                }
+            });
+
+            // 子弹移动
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const bullet = bullets[i];
+                bullet.x += bullet.vx * dt;
+                bullet.y += bullet.vy * dt;
+
+                // 反弹子弹：碰到画布边缘时反射，最多反弹 MAX_BOUNCES 次
+                if (bullet.bounces > 0) {
+                    let reflected = false;
+                    if (bullet.x < bullet.r) {
+                        bullet.x = bullet.r;
+                        bullet.vx = Math.abs(bullet.vx);
+                        reflected = true;
+                    } else if (bullet.x > W - bullet.r) {
+                        bullet.x = W - bullet.r;
+                        bullet.vx = -Math.abs(bullet.vx);
+                        reflected = true;
+                    }
+                    if (bullet.y < bullet.r) {
+                        bullet.y = bullet.r;
+                        bullet.vy = Math.abs(bullet.vy);
+                        reflected = true;
+                    } else if (bullet.y > H - bullet.r) {
+                        bullet.y = H - bullet.r;
+                        bullet.vy = -Math.abs(bullet.vy);
+                        reflected = true;
+                    }
+                    if (reflected) {
+                        bullet.bounces--;
+                    }
+                } else if (bullet.x < -s(20) || bullet.x > W + s(20) || bullet.y < -s(20) || bullet.y > H + s(20)) {
+                    bullets.splice(i, 1);
+                    continue;
+                }
+
+                // 子弹与小球碰撞检测
+                for (let j = 0; j < balls.length; j++) {
+                    const ball = balls[j];
+                    if (Math.hypot(bullet.x - ball.x, bullet.y - ball.y) < bullet.r + ball.r) {
+                        bullets.splice(i, 1);
+                        burst(ball.x, ball.y, ball.color);
+                        floatingTexts.push({
+                            x: ball.x,
+                            y: ball.y,
+                            life: 0.8,
+                            maxLife: 0.8,
+                            text: '+' + ball.points,
+                            color: ball.color
+                        });
+                        score += ball.points;
+                        hits++;
+
+                        playHitSound(!!ball.isSpecial);
+
+                        if (ball.isSpecial) {
+                            // 特殊球被击中：触发对应增益，之后不再重生
+                            triggerSpecialBuff(ball, performance.now());
+                            balls.splice(j, 1);
+                        } else {
+                            // 普通小球被击中后到新的随机位置重生
+                            balls[j] = createBall();
+                        }
+
+                        updateHud();
+                        break;
+                    }
+                }
+            }
+
+            // 激光光束淡出
+            for (let i = lasers.length - 1; i >= 0; i--) {
+                lasers[i].life -= dt;
+                if (lasers[i].life <= 0) {
+                    lasers.splice(i, 1);
+                }
+            }
+
+            // 粒子更新
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.life -= dt;
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.vx *= 0.96;
+                p.vy *= 0.96;
+            }
+
+            // 得分飘字更新
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const t = floatingTexts[i];
+                t.life -= dt;
+                t.y -= s(50) * dt;
+                if (t.life <= 0) {
+                    floatingTexts.splice(i, 1);
+                }
+            }
+        }
+
+        function drawBackground() {
+            const gradient = ctx.createLinearGradient(0, 0, 0, H);
+            gradient.addColorStop(0, '#101a2b');
+            gradient.addColorStop(1, '#0a0f18');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, W, H);
+
+            // 淡淡的网格线（格子大小不变，场地变大后网格更密）
+            ctx.strokeStyle = 'rgba(54, 207, 201, 0.06)';
+            ctx.lineWidth = s(1);
+            for (let x = 0; x <= W; x += s(60)) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, H);
+                ctx.stroke();
+            }
+            for (let y = 0; y <= H; y += s(60)) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(W, y);
+                ctx.stroke();
+            }
+        }
+
+        function drawBalls() {
+            const time = performance.now();
+
+            balls.forEach(function (ball) {
+                // 特殊球：外圈脉冲光环
+                if (ball.isSpecial) {
+                    ctx.save();
+                    const ringColors = {
+                        laser: 'rgba(255, 120, 117, 0.75)',
+                        speed: 'rgba(105, 219, 124, 0.75)',
+                        split: 'rgba(179, 127, 235, 0.75)',
+                        bounce: 'rgba(255, 169, 77, 0.75)'
+                    };
+                    ctx.strokeStyle = ringColors[ball.specialKind] || 'rgba(255, 214, 102, 0.7)';
+                    ctx.lineWidth = s(2);
+                    ctx.beginPath();
+                    ctx.arc(ball.x, ball.y, ball.r + s(7) + Math.sin(time / 200) * s(3), 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // 球体
+                ctx.save();
+                ctx.shadowColor = ball.color;
+                ctx.shadowBlur = s(18);
+                ctx.beginPath();
+                ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+                ctx.fillStyle = ball.color;
+                ctx.fill();
+
+                // 高光
+                ctx.shadowBlur = 0;
+                ctx.beginPath();
+                ctx.arc(ball.x - ball.r * 0.3, ball.y - ball.r * 0.3, ball.r * 0.35, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+                ctx.fill();
+                ctx.restore();
+
+                // 放大球：放大镜图案
+                if (ball.specialKind === 'enlarge') {
+                    const lensX = ball.x - ball.r * 0.16;
+                    const lensY = ball.y - ball.r * 0.16;
+                    const lensR = ball.r * 0.36;
+
+                    ctx.save();
+                    ctx.strokeStyle = '#fff';
+                    ctx.lineWidth = Math.max(s(2), ball.r * 0.12);
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.arc(lensX, lensY, lensR, 0, Math.PI * 2);
+                    ctx.stroke();
+
+                    // 放大镜手柄
+                    ctx.beginPath();
+                    ctx.moveTo(lensX + lensR * 0.7, lensY + lensR * 0.7);
+                    ctx.lineTo(ball.x + ball.r * 0.55, ball.y + ball.r * 0.55);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // 激光球：闪电图案
+                if (ball.specialKind === 'laser') {
+                    const bolt = [
+                        [0.10, -0.60],
+                        [-0.32, 0.08],
+                        [-0.04, 0.08],
+                        [-0.16, 0.60],
+                        [0.32, -0.10],
+                        [0.04, -0.10]
+                    ];
+
+                    ctx.save();
+                    ctx.fillStyle = '#fff';
+                    ctx.beginPath();
+                    bolt.forEach(function (point, index) {
+                        const px = ball.x + point[0] * ball.r;
+                        const py = ball.y + point[1] * ball.r;
+                        if (index === 0) {
+                            ctx.moveTo(px, py);
+                        } else {
+                            ctx.lineTo(px, py);
+                        }
+                    });
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                // 攻速球：X2 图案
+                if (ball.specialKind === 'speed') {
+                    ctx.save();
+                    ctx.fillStyle = '#fff';
+                    ctx.font = 'bold ' + Math.round(ball.r * 0.95) + 'px Arial, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('X2', ball.x, ball.y + ball.r * 0.05);
+                    ctx.restore();
+                }
+
+                // 分裂球：向右发散的三叉箭头图案
+                if (ball.specialKind === 'split') {
+                    const originX = ball.x - ball.r * 0.55;
+                    const originY = ball.y;
+                    const tips = [
+                        [ball.x + ball.r * 0.35, ball.y - ball.r * 0.6],
+                        [ball.x + ball.r * 0.6, ball.y],
+                        [ball.x + ball.r * 0.35, ball.y + ball.r * 0.6]
+                    ];
+                    const headLen = ball.r * 0.3;
+
+                    ctx.save();
+                    ctx.strokeStyle = '#fff';
+                    ctx.lineWidth = Math.max(s(1.8), ball.r * 0.1);
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+
+                    tips.forEach(function (tip) {
+                        ctx.beginPath();
+                        ctx.moveTo(originX, originY);
+                        ctx.lineTo(tip[0], tip[1]);
+                        ctx.stroke();
+
+                        const angle = Math.atan2(tip[1] - originY, tip[0] - originX);
+                        ctx.beginPath();
+                        ctx.moveTo(tip[0], tip[1]);
+                        ctx.lineTo(tip[0] - Math.cos(angle - Math.PI / 6) * headLen, tip[1] - Math.sin(angle - Math.PI / 6) * headLen);
+                        ctx.moveTo(tip[0], tip[1]);
+                        ctx.lineTo(tip[0] - Math.cos(angle + Math.PI / 6) * headLen, tip[1] - Math.sin(angle + Math.PI / 6) * headLen);
+                        ctx.stroke();
+                    });
+                    ctx.restore();
+                }
+
+                // 反弹球：砸向地面后反射的箭头图案
+                if (ball.specialKind === 'bounce') {
+                    const floorY = ball.y + ball.r * 0.5;
+                    const hitX = ball.x - ball.r * 0.05;
+                    const tipX = ball.x + ball.r * 0.5;
+                    const tipY = ball.y - ball.r * 0.55;
+
+                    ctx.save();
+                    ctx.strokeStyle = '#fff';
+                    ctx.lineWidth = Math.max(s(1.8), ball.r * 0.1);
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+
+                    // 地面
+                    ctx.beginPath();
+                    ctx.moveTo(ball.x - ball.r * 0.65, floorY);
+                    ctx.lineTo(ball.x + ball.r * 0.6, floorY);
+                    ctx.stroke();
+
+                    // 入射与反射轨迹
+                    ctx.beginPath();
+                    ctx.moveTo(ball.x - ball.r * 0.5, ball.y - ball.r * 0.55);
+                    ctx.lineTo(hitX, floorY);
+                    ctx.lineTo(tipX, tipY);
+                    ctx.stroke();
+
+                    // 反射箭头
+                    const angle = Math.atan2(tipY - floorY, tipX - hitX);
+                    const headLen = ball.r * 0.3;
+                    ctx.beginPath();
+                    ctx.moveTo(tipX, tipY);
+                    ctx.lineTo(tipX - Math.cos(angle - Math.PI / 6) * headLen, tipY - Math.sin(angle - Math.PI / 6) * headLen);
+                    ctx.moveTo(tipX, tipY);
+                    ctx.lineTo(tipX - Math.cos(angle + Math.PI / 6) * headLen, tipY - Math.sin(angle + Math.PI / 6) * headLen);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            });
+        }
+
+        function drawCannon() {
+            // 瞄准辅助线
+            const dx = Math.cos(cannon.angle);
+            const dy = Math.sin(cannon.angle);
+            ctx.save();
+            ctx.strokeStyle = 'rgba(54, 207, 201, 0.18)';
+            ctx.setLineDash([s(6), s(8)]);
+            ctx.beginPath();
+            ctx.moveTo(cannon.x + dx * cannon.length, cannon.y + dy * cannon.length);
+            ctx.lineTo(mouse.x, mouse.y);
+            ctx.stroke();
+            ctx.restore();
+
+            // 炮管
+            ctx.save();
+            ctx.translate(cannon.x, cannon.y);
+            ctx.rotate(cannon.angle);
+            ctx.fillStyle = '#36cfc9';
+            ctx.shadowColor = '#36cfc9';
+            ctx.shadowBlur = s(12);
+            ctx.beginPath();
+            ctx.roundRect(0, -s(6), cannon.length, s(12), s(6));
+            ctx.fill();
+            ctx.restore();
+
+            // 炮台底座
+            ctx.save();
+            ctx.shadowColor = '#36cfc9';
+            ctx.shadowBlur = s(16);
+            ctx.beginPath();
+            ctx.arc(cannon.x, cannon.y, s(18), 0, Math.PI * 2);
+            ctx.fillStyle = '#1f2d3d';
+            ctx.fill();
+            ctx.strokeStyle = '#36cfc9';
+            ctx.lineWidth = s(3);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawBullets() {
+            bullets.forEach(function (bullet) {
+                const color = bullet.powered ? '#ffd666' : '#e6fffb';
+
+                ctx.save();
+                ctx.shadowColor = color;
+                ctx.shadowBlur = bullet.powered ? s(22) : s(12);
+                ctx.beginPath();
+                ctx.arc(bullet.x, bullet.y, bullet.r, 0, Math.PI * 2);
+                ctx.fillStyle = color;
+                ctx.fill();
+                ctx.restore();
+            });
+        }
+
+        function drawLasers() {
+            lasers.forEach(function (laser) {
+                const alpha = Math.max(laser.life / laser.maxLife, 0);
+
+                ctx.save();
+                ctx.globalAlpha = alpha;
+                ctx.lineCap = 'round';
+
+                // 外层光晕（巨大激光为 3 倍宽）
+                ctx.shadowColor = '#ff4d6d';
+                ctx.shadowBlur = laser.huge ? s(40) : s(26);
+                ctx.strokeStyle = 'rgba(255, 77, 109, 0.85)';
+                ctx.lineWidth = laser.huge ? s(30) : s(10);
+                laser.segments.forEach(function (seg) {
+                    ctx.beginPath();
+                    ctx.moveTo(seg.x1, seg.y1);
+                    ctx.lineTo(seg.x2, seg.y2);
+                    ctx.stroke();
+                });
+
+                // 内层白芯
+                ctx.shadowBlur = 0;
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+                ctx.lineWidth = laser.huge ? s(9) : s(3);
+                laser.segments.forEach(function (seg) {
+                    ctx.beginPath();
+                    ctx.moveTo(seg.x1, seg.y1);
+                    ctx.lineTo(seg.x2, seg.y2);
+                    ctx.stroke();
+                });
+
+                ctx.restore();
+            });
+        }
+
+        function drawParticles() {
+            particles.forEach(function (p) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(p.life / p.maxLife, 0);
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fillStyle = p.color;
+                ctx.fill();
+                ctx.restore();
+            });
+        }
+
+        function drawFloatingTexts() {
+            floatingTexts.forEach(function (t) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(t.life / t.maxLife, 0);
+                ctx.fillStyle = t.color;
+                ctx.font = 'bold ' + s(20) + 'px "Microsoft YaHei", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(t.text, t.x, t.y);
+                ctx.restore();
+            });
+        }
+
+        function drawCrosshair() {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.lineWidth = s(1.5);
+            ctx.beginPath();
+            ctx.arc(mouse.x, mouse.y, s(10), 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(mouse.x - s(16), mouse.y);
+            ctx.lineTo(mouse.x - s(6), mouse.y);
+            ctx.moveTo(mouse.x + s(6), mouse.y);
+            ctx.lineTo(mouse.x + s(16), mouse.y);
+            ctx.moveTo(mouse.x, mouse.y - s(16));
+            ctx.lineTo(mouse.x, mouse.y - s(6));
+            ctx.moveTo(mouse.x, mouse.y + s(6));
+            ctx.lineTo(mouse.x, mouse.y + s(16));
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function render() {
+            drawBackground();
+            drawBalls();
+            drawLasers();
+            drawBullets();
+            drawParticles();
+            drawCannon();
+            drawFloatingTexts();
+            drawCrosshair();
+        }
+
+        let lastTime = performance.now();
+
+        function loop(now) {
+            const dt = Math.min((now - lastTime) / 1000, 0.033);
+            lastTime = now;
+            update(dt);
+            render();
+            requestAnimationFrame(loop);
+        }
+
+        canvas.addEventListener('pointermove', updateMouse);
+
+        canvas.addEventListener('pointerdown', function (event) {
+            updateMouse(event);
+            initAudio();
+            isFiring = true; // 按住不放即持续发射
+            fire();          // 按下瞬间先打一发，保证点射手感不变
+        });
+
+        // 松开、指针被取消或移出画布时停止连发
+        // 抬起事件挂在 window 上，避免在画布外松手后仍然一直发射
+        window.addEventListener('pointerup', stopFiring);
+        window.addEventListener('pointercancel', stopFiring);
+        canvas.addEventListener('pointerleave', stopFiring);
+        window.addEventListener('blur', stopFiring);
+
+        function stopFiring() {
+            isFiring = false;
+        }
+
+        // 屏蔽长按触发的右键菜单，避免移动端/鼠标长按打断连发
+        canvas.addEventListener('contextmenu', function (event) {
+            event.preventDefault();
+        });
+
+        document.getElementById('restart').addEventListener('click', resetGame);
+
+        // 部分老浏览器不支持 roundRect，做一次简单兼容
+        if (!CanvasRenderingContext2D.prototype.roundRect) {
+            CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+                this.beginPath();
+                this.moveTo(x + r, y);
+                this.arcTo(x + w, y, x + w, y + h, r);
+                this.arcTo(x + w, y + h, x, y + h, r);
+                this.arcTo(x, y + h, x, y, r);
+                this.arcTo(x, y, x + w, y, r);
+                this.closePath();
+            };
+        }
+
+        resetGame();
+        requestAnimationFrame(loop);
+    </script>
+</body>
+</html>

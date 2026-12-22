@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>周公解梦 · 星梦智能助手</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="page-form">
+  <a class="back-link" href="index.html">
+    <svg viewBox="0 0 14 14" aria-hidden="true">
+      <path d="M9 2L4 7l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    返回主页
+  </a>
+
+  <main class="form-shell">
+    <!-- 头部标题装饰 -->
+    <header class="dream-header">
+      <div class="dream-title-row">
+        <svg class="dream-wing dream-wing--left" viewBox="0 0 200 40" aria-hidden="true">
+          <polygon points="64,4 148,4 132,20 44,20" fill="rgba(64,124,238,.32)" stroke="rgba(140,195,255,.6)" stroke-width="1.3"/>
+          <polygon points="156,4 184,4 168,20 140,20" fill="rgba(120,178,255,.55)"/>
+          <polygon points="104,26 142,26 133,34 95,34" fill="rgba(120,178,255,.6)"/>
+          <polygon points="152,26 178,26 169,34 143,34" fill="rgba(120,178,255,.35)"/>
+          <rect x="0" y="29" width="92" height="1.5" fill="rgba(130,185,255,.4)"/>
+        </svg>
+        <h1 class="dream-title">周公解梦</h1>
+        <svg class="dream-wing dream-wing--right" viewBox="0 0 200 40" aria-hidden="true">
+          <polygon points="64,4 148,4 132,20 44,20" fill="rgba(64,124,238,.32)" stroke="rgba(140,195,255,.6)" stroke-width="1.3"/>
+          <polygon points="156,4 184,4 168,20 140,20" fill="rgba(120,178,255,.55)"/>
+          <polygon points="104,26 142,26 133,34 95,34" fill="rgba(120,178,255,.6)"/>
+          <polygon points="152,26 178,26 169,34 143,34" fill="rgba(120,178,255,.35)"/>
+          <rect x="0" y="29" width="92" height="1.5" fill="rgba(130,185,255,.4)"/>
+        </svg>
+      </div>
+      <span class="dream-glow" aria-hidden="true"></span>
+    </header>
+
+    <!-- 表单面板 -->
+    <div class="panel-wrap">
+      <div class="cut-panel">
+        <div class="panel-body panel-body--dream">
+          <span class="hud-bottom" aria-hidden="true"></span>
+          <span class="corner corner--tl" aria-hidden="true"></span>
+          <span class="corner corner--tr" aria-hidden="true"></span>
+          <span class="corner corner--br" aria-hidden="true"></span>
+          <span class="corner corner--bl" aria-hidden="true"></span>
+
+          <form class="tech-form" id="dream-form" novalidate>
+            <!-- 梦境内容 -->
+            <div class="form-row form-row--top">
+              <label class="form-label" for="content">梦境内容</label>
+              <div class="form-control">
+                <div class="field-group" data-field="content">
+                  <textarea class="field field-textarea" id="content" name="content" rows="2"
+                            placeholder="请描述你的梦境，例如：梦见自己在一片星空下自由飞翔……"
+                            maxlength="500" required></textarea>
+                  <p class="field-error" role="alert"></p>
+                </div>
+              </div>
+            </div>
+
+            <!-- 做梦时间 -->
+            <div class="form-row">
+              <label class="form-label" for="dreamDate">做梦时间</label>
+              <div class="form-control">
+                <div class="field-group" data-field="dreamDate">
+                  <input class="field field-date" type="date" id="dreamDate" name="dreamDate"
+                         title="做梦时间（YYYY-MM-DD）" aria-label="做梦时间">
+                  <p class="field-error" role="alert"></p>
+                </div>
+              </div>
+            </div>
+
+            <!-- 性别 + 年龄 -->
+            <div class="form-row">
+              <label class="form-label" for="gender">性别</label>
+              <div class="form-control">
+                <div class="field-group" data-field="gender">
+                  <select class="field field-select" id="gender" name="gender">
+                    <option value="" selected>性别</option>
+                    <option value="男">男</option>
+                    <option value="女">女</option>
+                  </select>
+                  <p class="field-error" role="alert"></p>
+                </div>
+                <div class="field-group" data-field="age">
+                  <select class="field field-select" id="age" name="age" aria-label="年龄">
+                    <option value="" selected>年龄</option>
+                    <option value="18岁以下">18岁以下</option>
+                    <option value="18-25岁">18-25岁</option>
+                    <option value="26-35岁">26-35岁</option>
+                    <option value="36-45岁">36-45岁</option>
+                    <option value="46-60岁">46-60岁</option>
+                    <option value="60岁以上">60岁以上</option>
+                  </select>
+                  <p class="field-error" role="alert"></p>
+                </div>
+              </div>
+            </div>
+
+            <!-- 职业 -->
+            <div class="form-row">
+              <label class="form-label" for="occupation">职业</label>
+              <div class="form-control">
+                <div class="field-group" data-field="occupation">
+                  <input class="field" type="text" id="occupation" name="occupation"
+                         placeholder="例如：学生 / 程序员 / 教师" maxlength="30" autocomplete="off">
+                  <p class="field-error" role="alert"></p>
+                </div>
+              </div>
+            </div>
+
+            <!-- 近期状态 -->
+            <div class="form-row">
+              <label class="form-label" for="recentState">近期状态</label>
+              <div class="form-control">
+                <div class="field-group" data-field="recentState">
+                  <input class="field" type="text" id="recentState" name="recentState"
+                         placeholder="例如：工作压力大 / 感情顺利 / 睡眠不足" maxlength="60" autocomplete="off">
+                  <p class="field-error" role="alert"></p>
+                </div>
+              </div>
+            </div>
+
+            <!-- 解梦关注点 -->
+            <div class="form-row">
+              <label class="form-label" for="focus">解梦关注点</label>
+              <div class="form-control">
+                <div class="field-group" data-field="focus">
+                  <input class="field" type="text" id="focus" name="focus"
+                         placeholder="例如：事业 / 感情 / 财运 / 健康" maxlength="60" autocomplete="off">
+                  <p class="field-error" role="alert"></p>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <span class="action-btn-wrap">
+                <button class="action-btn" type="submit" id="submit-btn">
+                  <span class="btn-face">
+                    <span class="btn-core">
+                      <svg class="chev" viewBox="0 0 8 14" aria-hidden="true"><path d="M7 1L1 7l6 6"/></svg>
+                      <span id="submit-text">立即解梦</span>
+                      <svg class="chev chev--right" viewBox="0 0 8 14" aria-hidden="true"><path d="M7 1L1 7l6 6"/></svg>
+                    </span>
+                  </span>
+                </button>
+              </span>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- 结果展示区（预留） -->
+    <section class="result-wrap panel-wrap" id="result-wrap" hidden aria-live="polite">
+      <div class="cut-panel">
+        <div class="panel-body panel-body--result result-panel">
+          <span class="hud-top" aria-hidden="true"></span>
+          <div class="result-head">
+            <span class="deco-diamond" aria-hidden="true"></span>
+            <h2>解梦结果</h2>
+            <span class="head-line" aria-hidden="true"></span>
+          </div>
+          <div class="result-box" id="result-box"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/common.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/axios@1.7.9/dist/axios.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/result.js"></script>
+  <script src="js/form.js"></script>
+  <script src="js/dream.js"></script>
+</body>
+</html>
